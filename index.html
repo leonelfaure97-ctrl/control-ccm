@@ -15,7 +15,7 @@
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <style>
 table{border-collapse:separate;border-spacing:0}thead th{border-right:1px solid #64748b;border-bottom:2px solid #94a3b8}thead th:last-child{border-right:0}tbody td{border-right:1px solid #475569;border-bottom:1px solid #64748b}tbody td:last-child{border-right:0}tbody tr:nth-child(even){background:#1b2a3d}@media(max-width:768px){thead{display:none}table,tbody,tr,td{display:block;width:100%}tr{margin:0 0 .75rem;background:#1e293b;border:1px solid #64748b;border-radius:.75rem;padding:.75rem}td{display:flex;justify-content:space-between;gap:.5rem;text-align:right;padding:.4rem 0;border-bottom:1px solid #64748b}td:before{content:attr(data-l);color:#94a3b8;text-align:left}td:last-child{border:0;justify-content:center;flex-wrap:wrap}td:last-child:before{content:none}}
-@media(max-width:767px){.pdf-frame-desktop{display:none!important}}</style></head>
+@media(max-width:767px){.pdf-frame-desktop{display:none!important}}@media(max-width:639px){#v-termo{margin-bottom:5rem}}</style></head>
 <body class="bg-slate-900 text-slate-100 min-h-screen">
 
 <div id="area-screen" class="min-h-screen flex items-center justify-center p-5 bg-slate-950">
@@ -285,7 +285,7 @@ async function importCCM(f){
  const ex=new Map(S.equipos.map(x=>[equipoKey(x),x.id])),ops=[];let nu=0,ac=0;
  let areaDef=activeArea===ALL_AREA?'':activeArea;if(activeArea===ALL_AREA&&!rows.some(r=>Object.keys(r).some(k=>['area','sector','sectorarea'].includes(norm(k)))))areaDef=prompt('La planilla no trae columna Área. ¿A qué área pertenecen estos equipos? (L1, L2, L3, SERVICIOS, PUERTO o LOGÍSTICA)','')||'';
  for(const r of rows){const d={};for(const k in MC)d[k]=pick(r,MC[k]);for(const k of Object.keys(d))d[k]=upText(d[k]);if(d.fusibleAmp){const amp=numeroAmperes(d.fusibleAmp);if(amp!==null)d.fusibleAmp=amp;}if(!d.tag)continue;if(activeArea!==ALL_AREA)d.area=activeArea;else if(!d.area)d.area=areaDef;if(!AREAS.some(a=>norm(a)===norm(d.area||'')))continue;if(!d.ccm)d.ccm=ccmDef;
-  const m={};for(const k in MM)m[k]=pick(r,MM[k]);const tm=Object.values(m).some(Boolean),key=equipoKey(d),id=ex.get(key);
+  const m={};for(const k in MM)m[k]=upText(pick(r,MM[k]));const tm=Object.values(m).some(Boolean),key=equipoKey(d),id=ex.get(key);
   if(id==='x')continue;
   if(id){const u={};for(const k in d)if(d[k])u[k]=d[k];if(tm)for(const k in m)if(m[k])u['motor.'+k]=m[k];ops.push(['u',id,u]);ac++}
   else{if(tm)d.motor=m;ops.push(['n',null,d]);nu++;ex.set(key,'x')}}

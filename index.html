@@ -122,7 +122,7 @@ $('#modal').addEventListener('input',e=>{if((e.target instanceof HTMLInputElemen
 function render(){
  const q=norm($('#q').value);
  if(vista==='correctivos'){
-  const l=S.correctivos.filter(t=>(t.tipo||'correctivo')==='correctivo'&&t.estado!=='realizado'&&t.estado!=='cancelado'&&inArea(t)&&norm([t.tag,t.cubicle,t.ccm,t.descripcion].join(' ')).includes(q));
+  const l=S.correctivos.filter(t=>t.tipo!=='parada'&&t.estado!=='realizado'&&t.estado!=='cancelado'&&inArea(t)&&norm([t.tag,t.cubicle,t.ccm,t.descripcion].join(' ')).includes(q));
   const p=S.correctivos.filter(t=>t.tipo==='parada'&&t.estado!=='realizado'&&t.estado!=='cancelado'&&inArea(t)&&norm([t.tag,t.cubicle,t.ccm,t.descripcion,t.materiales,t.observaciones].join(' ')).includes(q));
   $('#tb-correctivos').innerHTML=l.length?l.map(t=>`<tr><td data-l="Área" class="p-3 text-xs area-col hidden">${esc(areaOf(t))}</td><td data-l="TAG" class="p-3 text-amber-300">${esc(t.tag)}</td><td data-l="Cubicle" class="p-3">${esc(t.cubicle)}</td><td data-l="CCM" class="p-3">${esc(t.ccm)}</td><td data-l="Falla" class="p-3">${esc(t.descripcion)}</td><td class="p-3 text-center"><button data-act="reparar" data-id="${t.id}" class="bg-green-700 px-3 py-1.5 rounded text-xs">✓ Reparado</button></td></tr>`).join(''):'<tr><td colspan="6" class="p-6 text-center text-slate-400">No hay trabajos correctivos pendientes.</td></tr>';
   $('#tb-parada').innerHTML=p.length?p.map(t=>`<tr><td data-l="Área" class="p-3 text-xs area-col hidden">${esc(areaOf(t))}</td><td data-l="TAG" class="p-3 text-amber-300">${esc(t.tag)}</td><td data-l="Ubicación" class="p-3">${esc(t.cubicle)} · ${esc(t.ccm)}</td><td data-l="Trabajo" class="p-3">${esc(t.descripcion)}${t.observaciones?`<p class="text-xs text-slate-400 mt-1">${esc(t.observaciones)}</p>`:''}</td><td data-l="Materiales" class="p-3">${esc(t.materiales)||'-'}</td><td data-l="Fecha prevista" class="p-3">${esc(t.fechaProgramada)||'Sin programar'}</td><td data-l="Estado" class="p-3"><span class="rounded px-2 py-1 text-xs ${t.estado==='programado'?'bg-blue-900 text-blue-200':'bg-amber-900 text-amber-200'}">${esc((t.estado||'pendiente').toUpperCase())}</span></td><td class="p-3 flex gap-2 flex-wrap"><button data-act="cerrarParada" data-id="${t.id}" class="bg-green-700 px-3 py-1.5 rounded text-xs">✓ Realizado</button><button data-act="cancelarParada" data-id="${t.id}" class="bg-slate-700 text-red-300 px-3 py-1.5 rounded text-xs">Cancelar</button></td></tr>`).join(''):'<tr><td colspan="8" class="p-6 text-center text-slate-400">No hay trabajos de parada pendientes.</td></tr>';
@@ -172,7 +172,7 @@ const A={
  vista(v){vista=v;savePref('vista',v);for(const x of['ccm','termo','correctivos','manuales','bios']){const el=$('#v-'+x),b=$('#b-'+x);if(el)el.classList.toggle('hidden',x!==v);if(b){b.classList.toggle('bg-blue-600',x===v);b.classList.toggle('bg-slate-800',x!==v)}}$('#filterbar').classList.toggle('hidden',v==='manuales'||v==='bios');$('#fccm').classList.toggle('hidden',v!=='ccm');$('#termo-fab').classList.toggle('hidden',v!=='termo');$('#fyear').classList.toggle('hidden',v!=='termo');$('#fmonth').classList.toggle('hidden',v!=='termo');$('#q').parentElement.classList.toggle('hidden',v==='manuales'||v==='bios');$('#titulo').textContent=({ccm:'Gestión de Cubicles y CCM',termo:'Inspección Termográfica',correctivos:'Trabajos correctivos',manuales:'Biblioteca de manuales',bios:'Biblioteca de BIOS'})[v];render()},
  selectArea(a){activeArea=a;savePref('area',a);$('#area-screen').classList.add('hidden');$('#app').classList.remove('hidden');$('#area-current').textContent='Área: '+(a===ALL_AREA?'TODAS LAS ÁREAS':a);document.querySelectorAll('.area-col').forEach(el=>el.classList.toggle('hidden',a!==ALL_AREA));$('#titulo').textContent='Gestión de Cubicles y CCM';A.vista(vista);restoreTermoDraft()},
  changeArea(){ $('#app').classList.add('hidden');$('#area-screen').classList.remove('hidden')},
- nuevo(){if(vista==='ccm')A.editEq();else if(vista==='termo')A.editT();else if(vista==='correctivos')A.nuevoCorrectivo();else if(vista==='manuales')A.nuevoManual();else if(vista==='bios')A.nuevoBio()},
+ nuevo(){if(vista==='ccm')A.editEq();else if(vista==='termo')A.editT();else if(vista==='correctivos'){if(correctivosTab==='parada')A.nuevoParada();else A.nuevoCorrectivo()}else if(vista==='manuales')A.nuevoManual();else if(vista==='bios')A.nuevoBio()},
  cerrar:closeModal,
  editEq(id){const e=S.equipos.find(x=>x.id===id)||{arranque:ARR[0]},pp=potParts(e.potencia),d={...e,area:areaOf(e)||(activeArea!==ALL_AREA?activeArea:''),potencia:pp.v,potenciaUnidad:e.potenciaUnidad||pp.u};fichaId=null;const fields=FC.filter(f=>f[0]!=='area'||activeArea===ALL_AREA).map(f=>f[0]==='area'?['area','Área *','select',['',...AREAS]]:f);modal(head(id?'Editar equipo':'Nuevo equipo')+'<div class="grid grid-cols-2 gap-3">'+fields.map(f=>field(f,d[f[0]])).join('')+'</div>'+btns('saveEq',id,'Guardar'))},
  saveEq(id){const d=get(FC);if(!d.tag||!d.cubicle||!d.ccm)return alert('Completá Tag, Cubicle y CCM.');if(activeArea===ALL_AREA){if(!d.area)return alert('Elegí el área del equipo.')}else d.area=activeArea;for(const k of ['tag','cubicle','ccm','potencia','inominal','fusibleAmp','cables'])d[k]=(d[k]||'').toLocaleUpperCase('es-AR');d.potencia=d.potencia.trim()?(d.potencia.trim()+' '+String(d.potenciaUnidad||'').toUpperCase()):'';delete d.potenciaUnidad;delete d.sector;d.inominal=fmtA(d.inominal);
@@ -248,14 +248,14 @@ const A={
      const row=rows[ri]||[],tag=clean(row[tagIdx]),tipo=clean(row[typeIdx]);
      // Las filas de continuación de cable no tienen TAG: se mantienen en el Excel original, pero no crean señales duplicadas.
      if(!tag||tag.toUpperCase()==='TAG'||!tipo||tipo.toUpperCase()==='TIPO')continue;
-     const item={};for(let ci=0;ci<unique.length;ci++){const val=clean(row[ci]);if(val)item[unique[ci]]=val;}
+     const item={};for(let ci=0;ci<unique.length;ci++){const val=clean(row[ci]).toLocaleUpperCase('es-AR');if(val)item[unique[ci]]=val;}
      if(item.TAG){senales.push(item)}
     }
     if(senales.length){index.push({hoja:wsName,encabezados:unique,senales});total+=senales.length;}
    }
    if(!index.length)throw new Error('No encontré hojas con encabezados TAG y TIPO y señales identificables. Revisá que sea el listado de conexiones.');
    if(btn)btn.textContent='Guardando '+index.length+' hojas...';
-   const meta=await addDoc(col('bios'),{nombre:n,descripcion:$('#b_desc').value.trim(),nombreArchivo:archivo,url:u.href,fecha:new Date().toISOString().slice(0,10),hojas:index.length,cantidadSenales:total,indexado:true});bioId=meta.id;
+   const meta=await addDoc(col('bios'),{nombre:upText(n),descripcion:upText($('#b_desc').value),nombreArchivo:archivo,url:u.href,fecha:new Date().toISOString().slice(0,10),hojas:index.length,cantidadSenales:total,indexado:true});bioId=meta.id;
    const batch=writeBatch(db);for(const h of index){const ref=doc(col('bios_hojas'));batch.set(ref,{bioId,hoja:h.hoja,encabezados:h.encabezados,senales:h.senales,cantidadSenales:h.senales.length});}await batch.commit();
    closeModal();alert(`BIOS indexada correctamente.\n${index.length} hojas de conexiones.\n${total} señales con TAG.\nEl Excel original permanece alojado en GitHub.`);
   }catch(e){console.error(e);if(bioId){try{await deleteDoc(doc(db,'bios',bioId))}catch(_){}}if(btn){btn.disabled=false;btn.textContent='Reintentar'}alert('No se pudo procesar la BIOS: '+e.message+'\nNo se modificaron otras secciones de la aplicación.');}
@@ -299,7 +299,7 @@ async function importTermoXlsx(f){
  if(!hr)throw new Error('No encontré la fila de encabezados (TABLERO, COLUMNA, EQUIPO...).');
  const fc=H.fase??H.r,ex=new Set(S.termos.map(x=>norm([areaOf(x),x.tablero,x.columna,x.equipo,x.foto].join()))),out=[];let marc=0,dup=0;const areaImport=activeArea===ALL_AREA?(prompt('¿A qué área pertenece esta recorrida? (L1, L2, L3, SERVICIOS, PUERTO o LOGÍSTICA)','')||''):activeArea;if(!AREAS.some(a=>norm(a)===norm(areaImport)))return alert('Indicá un área válida para importar la termografía.');
  for(let n=hr+1;n<=ws.rowCount;n++){const row=ws.getRow(n),g=k=>H[k]?row.getCell(H[k]).text.trim():'';
-  const d={tablero:upText(g('tablero')),columna:upText(g('columna')),equipo:upText(g('equipo')),foto:upText(g('ndefoto')||g('foto')),observaciones:upText(g('observaciones')),fecha:new Date().toISOString().slice(0,10),createdAt:Date.now(),area:areaImport};
+  const d={tablero:upText(g('tablero')),columna:upText(g('columna')),equipo:upText(g('equipo')),foto:upText(g('ndefoto')||g('foto')),observaciones:upText(g('observaciones')),fecha:new Date().toISOString().slice(0,10),createdAt:Date.now()+out.length,area:areaImport};
   if(!d.tablero&&!d.equipo)continue;
   d.temp=fmtT(g('temp'));
   d.fases=fc?{r:verde(row.getCell(fc)),s:verde(row.getCell(fc+1)),t:verde(row.getCell(fc+2))}:{r:false,s:false,t:false};
@@ -314,7 +314,7 @@ $('#xl').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)re
   const ccm=vista==='ccm',M=ccm?MC:MT,c=ccm?'equipos_ccm':'termografias',ex=new Set(S.equipos.map(x=>norm(x.tag+x.cubicle))),out=[];let areaDef=activeArea===ALL_AREA?(prompt('¿A qué área pertenecen los registros de esta planilla? (L1, L2, L3, SERVICIOS, PUERTO o LOGÍSTICA)','')||''):activeArea;
   for(const r of rows){const d={};for(const k in M)d[k]=pick(r,M[k]);
    if(ccm){if(!d.tag)continue;d.area=activeArea===ALL_AREA?(d.area||areaDef):activeArea;if(!AREAS.some(a=>norm(a)===norm(d.area||'')))continue;const key=norm(d.tag+d.cubicle);if(ex.has(key))continue;ex.add(key)}
-   else{if(!d.tablero&&!d.equipo)continue;for(const k of Object.keys(d))d[k]=upText(d[k]);d.fecha=new Date().toISOString().slice(0,10);d.createdAt=Date.now();d.area=activeArea===ALL_AREA?(d.area||areaDef):activeArea;if(!AREAS.some(a=>norm(a)===norm(d.area||'')))continue;d.fases={r:false,s:false,t:false};d.temp=fmtT(d.temp)}
+   else{if(!d.tablero&&!d.equipo)continue;for(const k of Object.keys(d))d[k]=upText(d[k]);d.fecha=new Date().toISOString().slice(0,10);d.createdAt=Date.now()+out.length;d.area=activeArea===ALL_AREA?(d.area||areaDef):activeArea;if(!AREAS.some(a=>norm(a)===norm(d.area||'')))continue;d.fases={r:false,s:false,t:false};d.temp=fmtT(d.temp)}
    out.push(d)}
   for(let i=0;i<out.length;i+=400){const b=writeBatch(db);out.slice(i,i+400).forEach(d=>b.set(doc(col(c)),d));b.commit().catch(fail)}
   alert(`${out.length} registros cargados de ${rows.length} filas (los duplicados se omiten).`+(ccm?'':'\nCon .xls/.csv no se leen los colores de las fases: guardá la planilla como .xlsx.'))}catch(x){fail(x)}};

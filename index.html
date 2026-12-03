@@ -180,7 +180,7 @@ async function exportarTermografiaExcel(){
  hr.eachCell(c=>{c.font={bold:true,size:10};c.alignment={horizontal:'center',vertical:'middle',wrapText:true};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE7E6E6'}};c.border={top:{style:'thin',color:{argb:'FF000000'}},bottom:{style:'thin',color:{argb:'FF000000'}},left:{style:'thin',color:{argb:'FF000000'}},right:{style:'thin',color:{argb:'FF000000'}}}});
  registros.forEach((t,i)=>{
   const f=t.fases||{},n=i+3,row=ws.getRow(n);
-  const ccmTxt=String(t.ccm||'').trim(),ccmLabel=ccmTxt?( /^CCM\\b/i.test(ccmTxt)?ccmTxt:'CCM '+ccmTxt):'',ubicacion=String(t.columna||t.cubicle||'').trim();row.values=[t.tablero||'',[ccmLabel,ubicacion].filter(Boolean).join(' '),t.equipo||'', 'R','S','T',fmtT(t.temp),t.foto||'',t.observaciones||''];
+  const ccmTxt=String(t.ccm||'').trim(),ccmLabel=ccmTxt?( /^CCM\b/i.test(ccmTxt)?ccmTxt:'CCM '+ccmTxt):'',ubicacion=String(t.columna||t.cubicle||'').trim();row.values=[t.tablero||'',[ccmLabel,ubicacion].filter(Boolean).join(' '),t.equipo||'', 'R','S','T',fmtT(t.temp),t.foto||'',t.observaciones||''];
   row.height=20;
   row.eachCell({includeEmpty:true},c=>{c.font={size:10};c.alignment={horizontal:'center',vertical:'middle',wrapText:true};c.border={top:{style:'thin',color:{argb:'FF000000'}},bottom:{style:'thin',color:{argb:'FF000000'}},left:{style:'thin',color:{argb:'FF000000'}},right:{style:'thin',color:{argb:'FF000000'}}}});
   ['r','s','t'].forEach((p,j)=>{const c=row.getCell(4+j);if(f[p])c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF92D050'}};});

@@ -180,12 +180,12 @@ async function exportarTermografiaExcel(){
  hr.eachCell(c=>{c.font={bold:true,size:10};c.alignment={horizontal:'center',vertical:'middle',wrapText:true};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE7E6E6'}};c.border={top:{style:'thin',color:{argb:'FF000000'}},bottom:{style:'thin',color:{argb:'FF000000'}},left:{style:'thin',color:{argb:'FF000000'}},right:{style:'thin',color:{argb:'FF000000'}}}});
  registros.forEach((t,i)=>{
   const f=t.fases||{},n=i+3,row=ws.getRow(n);
-  row.values=[t.tablero||'',t.columna||t.cubicle||'',t.equipo||'', 'R','S','T',fmtT(t.temp),t.foto||'',t.observaciones||''];
+  const ccmTxt=String(t.ccm||'').trim(),ccmLabel=ccmTxt?( /^CCM\\b/i.test(ccmTxt)?ccmTxt:'CCM '+ccmTxt):'',ubicacion=String(t.columna||t.cubicle||'').trim();row.values=[t.tablero||'',[ccmLabel,ubicacion].filter(Boolean).join(' '),t.equipo||'', 'R','S','T',fmtT(t.temp),t.foto||'',t.observaciones||''];
   row.height=20;
   row.eachCell({includeEmpty:true},c=>{c.font={size:10};c.alignment={horizontal:'center',vertical:'middle',wrapText:true};c.border={top:{style:'thin',color:{argb:'FF000000'}},bottom:{style:'thin',color:{argb:'FF000000'}},left:{style:'thin',color:{argb:'FF000000'}},right:{style:'thin',color:{argb:'FF000000'}}}});
   ['r','s','t'].forEach((p,j)=>{const c=row.getCell(4+j);if(f[p])c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF92D050'}};});
  });
- ws.columns=[{width:19},{width:14},{width:29},{width:4},{width:4},{width:4},{width:11},{width:13},{width:48}];
+ ws.columns=[{width:19},{width:22},{width:29},{width:4},{width:4},{width:4},{width:11},{width:13},{width:48}];
  ws.views=[{state:'frozen',ySplit:2}];ws.autoFilter={from:'A2',to:'I'+(registros.length+2)};
  const buffer=await wb.xlsx.writeBuffer(),blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  const area=activeArea===ALL_AREA?'Todas_las_areas':activeArea.replace(/[^A-Za-z0-9_-]/g,'_');a.href=url;a.download=`Termografia_${area}_${new Date().toISOString().slice(0,10)}.xlsx`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);

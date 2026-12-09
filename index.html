@@ -191,7 +191,7 @@ async function exportarTermografiaExcel(){
  const area=activeArea===ALL_AREA?'Todas_las_areas':activeArea.replace(/[^A-Za-z0-9_-]/g,'_');a.href=url;a.download=`Termografia_${area}_${new Date().toISOString().slice(0,10)}.xlsx`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 }
 const A={
- vista(v){vista=v;savePref('vista',v);for(const x of['ccm','termo','correctivos','manuales','bios']){const el=$('#v-'+x),b=$('#b-'+x);if(el)el.classList.toggle('hidden',x!==v);if(b){b.classList.toggle('bg-blue-600',x===v);b.classList.toggle('bg-slate-800',x!==v)}}$('#filterbar').classList.toggle('hidden',v==='manuales'||v==='bios');$('#fccm').classList.toggle('hidden',v!=='ccm');$('#termo-fab').classList.toggle('hidden',v!=='termo');$('#fyear').classList.toggle('hidden',v!=='termo');$('#fmonth').classList.toggle('hidden',v!=='termo');$('#q').parentElement.classList.toggle('hidden',v==='manuales'||v==='bios');$('#titulo').textContent=({ccm:'Gestión de Cubicles y CCM',termo:'Inspección Termográfica',correctivos:'Trabajos correctivos',manuales:'Biblioteca de manuales',bios:'Biblioteca de BIOS'})[v];render()},
+ vista(v){vista=v;savePref('vista',v);activarDatos(v);for(const x of['ccm','termo','correctivos','manuales','bios']){const el=$('#v-'+x),b=$('#b-'+x);if(el)el.classList.toggle('hidden',x!==v);if(b){b.classList.toggle('bg-blue-600',x===v);b.classList.toggle('bg-slate-800',x!==v)}}$('#filterbar').classList.toggle('hidden',v==='manuales'||v==='bios');$('#fccm').classList.toggle('hidden',v!=='ccm');$('#termo-fab').classList.toggle('hidden',v!=='termo');$('#fyear').classList.toggle('hidden',v!=='termo');$('#fmonth').classList.toggle('hidden',v!=='termo');$('#q').parentElement.classList.toggle('hidden',v==='manuales'||v==='bios');$('#titulo').textContent=({ccm:'Gestión de Cubicles y CCM',termo:'Inspección Termográfica',correctivos:'Trabajos correctivos',manuales:'Biblioteca de manuales',bios:'Biblioteca de BIOS'})[v];render()},
  selectArea(a){activeArea=a;savePref('area',a);$('#area-screen').classList.add('hidden');$('#app').classList.remove('hidden');$('#area-current').textContent='Área: '+(a===ALL_AREA?'TODAS LAS ÁREAS':a);document.querySelectorAll('.area-col').forEach(el=>el.classList.toggle('hidden',a!==ALL_AREA));$('#titulo').textContent='Gestión de Cubicles y CCM';A.vista(vista);restoreTermoDraft()},
  changeArea(){ $('#app').classList.add('hidden');$('#area-screen').classList.remove('hidden')},
  nuevo(){if(vista==='ccm')A.editEq();else if(vista==='termo')A.editT();else if(vista==='correctivos'){if(correctivosTab==='parada')A.nuevoParada();else A.nuevoCorrectivo()}else if(vista==='manuales')A.nuevoManual();else if(vista==='bios')A.nuevoBio()},
@@ -350,7 +350,30 @@ async function manualCacheGet(k){const d=await manualDB();return new Promise((ok
 // Datos en tiempo real (sin login por ahora)
 // No ejecutar migraciones automáticas de fusibles al recibir snapshots:
 // evita escrituras repetidas al iniciar o sincronizar la aplicación.
-[['equipos_ccm','equipos'],['termografias','termos'],['historial_equipos','notas'],['trabajos_correctivos','correctivos'],['manuales','manuales'],['bios','bios'],['bios_hojas','biosHojas']].forEach(([c,k])=>onSnapshot(col(c),s=>{S[k]=s.docs.map(d=>({id:d.id,...d.data()}));if(k==='equipos'){if($('#c_tag')?.value)A.buscarEquipoPorTag($('#c_tag').value);if($('#f_tablero')?.value)A.buscarEquipoTermoPorTag($('#f_tablero').value);}if(k==='termos'){termosReady=true;restoreTermoDraft()}render()},e=>console.error(c,e)));
+// Suscripciones diferidas: cada módulo consulta sus colecciones al abrirse por primera vez.
+const datosPorVista={
+ ccm:[['equipos_ccm','equipos'],['historial_equipos','notas']],
+ termo:[['equipos_ccm','equipos'],['termografias','termos']],
+ correctivos:[['equipos_ccm','equipos'],['trabajos_correctivos','correctivos']],
+ manuales:[['manuales','manuales']],
+ bios:[['bios','bios'],['bios_hojas','biosHojas']]
+};
+const suscripcionesActivas=new Set();
+function activarDatos(v){
+ (datosPorVista[v]||[]).forEach(([c,k])=>{
+  if(suscripcionesActivas.has(c))return;
+  suscripcionesActivas.add(c);
+  onSnapshot(col(c),s=>{
+   S[k]=s.docs.map(d=>({id:d.id,...d.data()}));
+   if(k==='equipos'){
+    if($('#c_tag')?.value)A.buscarEquipoPorTag($('#c_tag').value);
+    if($('#f_tablero')?.value)A.buscarEquipoTermoPorTag($('#f_tablero').value);
+   }
+   if(k==='termos'){termosReady=true;restoreTermoDraft()}
+   render();
+  },e=>{suscripcionesActivas.delete(c);console.error(c,e)});
+ });
+}
 function st(){const o=navigator.onLine;$('#st').textContent=o?'● En línea':'● Sin conexión';$('#st').className='text-xs px-3 py-1 rounded-full border '+(o?'bg-emerald-950 text-emerald-400 border-emerald-800':'bg-amber-950 text-amber-300 border-amber-800')}
 addEventListener('online',st);addEventListener('offline',st);st();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');

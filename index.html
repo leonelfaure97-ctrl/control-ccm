@@ -295,7 +295,7 @@ const A={
  img(id){const t=S.termos.find(x=>x.id===id);if(t?.imagen){fichaId=null;modal(head('Imagen térmica','text-amber-400')+`<img src="${esc(t.imagen)}" class="max-w-full rounded-lg mx-auto">`)}}
 };
 document.addEventListener('click',e=>{if(e.target.id==='modal')return closeModal();const b=e.target.closest('[data-act]');if(b)A[b.dataset.act]?.(b.dataset.id)});
-$('#q').oninput=render;$('#fccm').onchange=render;$('#fyear').onchange=render;$('#fmonth').onchange=render;$('#qmanual').oninput=render;$('#qbio').oninput=render;
+let qRenderTimer=null;const renderBusqueda=()=>{clearTimeout(qRenderTimer);qRenderTimer=setTimeout(render,350)};$('#q').oninput=renderBusqueda;$('#q').onkeydown=e=>{if(e.key==='Enter'){clearTimeout(qRenderTimer);render()}};$('#fccm').onchange=render;$('#fyear').onchange=render;$('#fmonth').onchange=render;$('#qmanual').oninput=render;$('#qbio').oninput=render;
 
 // Importación desde Excel / CSV
 const MC={tag:['tag','tagequipo','equipo'],cubicle:['cubicle'],ccm:['ccm'],area:['area','sector','sectorarea'],potencia:['potencia','pothp','potenciahp'],inominal:['inominal','inom','corrientenominal','corriente'],arranque:['arranque','tipodearranque'],fusibleTipo:['fusibletipo','tipodefusible','tipodefusibles'],fusibleAmp:['fusible','fusibleamp','calibre','calibrefusible'],cables:['cables','seccioncables','seccioncable'],notas:['notas']};
